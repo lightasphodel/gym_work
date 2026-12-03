@@ -6,7 +6,9 @@
         <section class="card" aria-labelledby="exercise-params-title">
           <h2 id="exercise-params-title">Параметры</h2>
           <dl class="details">
+            <dt>Тип</dt><dd><span class="chip chip--static<%= kind === 'compound' ? ' chip--accent' : '' %>"><%= exerciseKindNames[kind] %></span></dd>
             <dt>Основная группа мышц</dt><dd><%= muscleName %></dd>
+            <dt>Вспомогательные группы мышц</dt><dd><%= secondaryNames.length ? secondaryNames.join(', ') : 'нет' %></dd>
             <dt>Инвентарь</dt><dd><%= exercise.equipment %></dd>
             <dt>Сложность</dt><dd><%= difficultyNames[exercise.difficulty] ?? exercise.difficulty %></dd>
             <dt>Шаг изменения веса</dt><dd><%= Number(exercise.weightStep) > 0 ? String(exercise.weightStep).replace('.', ',') + ' кг' : 'вес не меняется, растёт число повторений' %></dd>

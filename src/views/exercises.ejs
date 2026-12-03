@@ -1,12 +1,17 @@
 <%#
-  Справочник упражнений: фильтр (GET) и таблица результатов.
-  filter — применённый фильтр, muscles — группы мышц, muscleNames — id → название.
+  Справочник упражнений: фильтр и сортировка (GET), таблица результатов.
+  filter — применённый фильтр, muscles — группы мышц, sortNames — сортировки,
+  exercises — строки с muscleName и kind (compound / isolation).
 -%>
       <h1 class="page__title">Справочник упражнений</h1>
-      <p class="page__intro">Выберите группу мышц, инвентарь и сложность, чтобы найти упражнение и посмотреть технику выполнения.</p>
+      <p class="page__intro">Найдите упражнение по названию, группе мышц, инвентарю, сложности или типу и посмотрите технику выполнения. Основные упражнения нагружают несколько групп мышц, изолирующие — одну.</p>
       <div class="page__content">
-        <form class="card" method="get" action="/exercises" aria-label="Фильтр упражнений">
+        <form class="card" method="get" action="/exercises" aria-label="Фильтр и сортировка упражнений">
           <div class="grid-3">
+            <div class="field">
+              <label for="filter-query">Название</label>
+              <input type="search" id="filter-query" name="q" value="<%= filter.query %>" maxlength="100" placeholder="Например, жим">
+            </div>
             <div class="field">
               <label for="filter-muscle">Группа мышц</label>
               <select id="filter-muscle" name="muscle">
@@ -34,6 +39,23 @@
 <% } -%>
               </select>
             </div>
+            <div class="field">
+              <label for="filter-kind">Тип упражнения</label>
+              <select id="filter-kind" name="kind">
+                <option value="">Любой</option>
+<% for (const [value, name] of Object.entries(exerciseKindNames)) { -%>
+                <option value="<%= value %>"<%- filter.kind === value ? ' selected' : '' %>><%= name %></option>
+<% } -%>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-sort">Сортировка</label>
+              <select id="filter-sort" name="sort">
+<% for (const [value, name] of Object.entries(sortNames)) { -%>
+                <option value="<%= value %>"<%- filter.sort === value ? ' selected' : '' %>><%= name %></option>
+<% } -%>
+              </select>
+            </div>
           </div>
           <div class="button-row">
             <button type="submit" class="button button--primary">Показать</button>
@@ -50,6 +72,7 @@
             <thead>
               <tr>
                 <th scope="col">Упражнение</th>
+                <th scope="col">Тип</th>
                 <th scope="col">Группа мышц</th>
                 <th scope="col">Инвентарь</th>
                 <th scope="col">Сложность</th>
@@ -59,7 +82,8 @@
 <% for (const e of exercises) { -%>
               <tr>
                 <td><a href="/exercises/<%= e.id %>"><%= e.name %></a></td>
-                <td><%= muscleNames[e.primaryMuscleId] ?? '' %></td>
+                <td><span class="chip chip--static<%= e.kind === 'compound' ? ' chip--accent' : '' %>"><%= exerciseKindNames[e.kind] %></span></td>
+                <td><%= e.muscleName %></td>
                 <td><%= e.equipment %></td>
                 <td><%= difficultyNames[e.difficulty] ?? e.difficulty %></td>
               </tr>

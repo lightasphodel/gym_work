@@ -58,7 +58,7 @@ fitness-app/
    copy .env.example .env
    ```
 4. Откройте `.env` и укажите `DB_PASSWORD`, `SESSION_SECRET` (случайная строка), `BACKUP_KEY` (64 шестнадцатеричных символа, команда — в `.env.example`), `PG_BIN_DIR` (каталог `bin` PostgreSQL с pg_dump и pg_restore), `ADMIN_LOGIN`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
-5. Создайте схему БД и загрузите начальные данные (группы мышц, 29 упражнений, шаблонная программа, администратор `admin` / `admin123`):
+5. Создайте схему БД и загрузите начальные данные (группы мышц, 35 упражнений, шаблонные программы «Full Body для начинающих», «Верх / низ», «Тяни-толкай-ноги», «Сплит по группам мышц», администратор `admin` / `admin123`):
    ```
    npm run db:init
    npm run db:seed

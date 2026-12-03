@@ -86,6 +86,7 @@ const pageLocals = {
   goalNames: dictionaries.goalNames,
   levelNames: dictionaries.levelNames,
   difficultyNames: dictionaries.difficultyNames,
+  exerciseKindNames: dictionaries.exerciseKindNames,
   roleNames: { USER: 'Пользователь', ADMIN: 'Администратор' },
   formatDate: (v) => (v ? new Date(v).toLocaleDateString('ru-RU') : ''),
 };
@@ -160,23 +161,73 @@ test('admin-users: у своей записи нет кнопок, у забло
 test('exercises: фильтр из строки запроса — некорректные значения отбрасываются', async () => {
   process.env.SESSION_SECRET ??= 'test-secret';
   const { parseExerciseFilter } = await import('../src/controllers/ExerciseController.js');
-  assert.deepEqual(parseExerciseFilter({ muscle: '3', equipment: 'гантели', difficulty: '2' }),
-    { muscleId: 3, equipment: 'гантели', difficulty: 2 });
-  assert.deepEqual(parseExerciseFilter({ muscle: '0', equipment: 'гиря', difficulty: '9' }),
-    { muscleId: null, equipment: null, difficulty: null });
-  assert.deepEqual(parseExerciseFilter({ muscle: "1 OR 1=1", difficulty: ['1'] }),
-    { muscleId: null, equipment: null, difficulty: null });
+  assert.deepEqual(parseExerciseFilter({ muscle: '3', equipment: 'гантели', difficulty: '2', kind: 'compound', q: '  жим ', sort: 'muscle' }),
+    { muscleId: 3, equipment: 'гантели', difficulty: 2, kind: 'compound', query: 'жим', sort: 'muscle' });
+  assert.deepEqual(parseExerciseFilter({ muscle: '0', equipment: 'гиря', difficulty: '9', kind: 'basic', sort: 'id' }),
+    { muscleId: null, equipment: null, difficulty: null, kind: null, query: '', sort: 'name' });
+  assert.deepEqual(parseExerciseFilter({ muscle: "1 OR 1=1", difficulty: ['1'], q: ['жим'], sort: ['name-desc'] }),
+    { muscleId: null, equipment: null, difficulty: null, kind: null, query: '', sort: 'name' });
+  assert.equal(parseExerciseFilter({ q: 'ж'.repeat(300) }).query.length, 100);
 });
 
-test('exercises: таблица со ссылками на карточки и сообщение о пустом результате', async () => {
-  const base = { ...pageLocals, filter: { muscleId: null, equipment: null, difficulty: null }, muscles: [], muscleNames: { 1: 'Грудь' } };
+test('exercises: сортировка — по названию, группе мышц, сложности, типу', async () => {
+  process.env.SESSION_SECRET ??= 'test-secret';
+  const { sortExercises } = await import('../src/controllers/exerciseView.js');
+  const rows = [
+    { name: 'Махи гантелями в стороны', muscleName: 'Средняя дельта', equipment: 'гантели', difficulty: 1, kind: 'isolation' },
+    { name: 'Жим штанги лёжа', muscleName: 'Грудь', equipment: 'штанга', difficulty: 2, kind: 'compound' },
+    { name: 'Ёлочка', muscleName: 'Пресс', equipment: 'собственный вес', difficulty: 3, kind: 'isolation' },
+    { name: 'Становая тяга', muscleName: 'Спина', equipment: 'штанга', difficulty: 3, kind: 'compound' },
+  ];
+  const names = (sort) => sortExercises(rows, sort).map((r) => r.name);
+  assert.deepEqual(names('name'), ['Ёлочка', 'Жим штанги лёжа', 'Махи гантелями в стороны', 'Становая тяга']);
+  assert.deepEqual(names('name-desc'), ['Становая тяга', 'Махи гантелями в стороны', 'Жим штанги лёжа', 'Ёлочка']);
+  assert.deepEqual(names('muscle'), ['Жим штанги лёжа', 'Ёлочка', 'Становая тяга', 'Махи гантелями в стороны']);
+  assert.deepEqual(names('difficulty-desc'), ['Ёлочка', 'Становая тяга', 'Жим штанги лёжа', 'Махи гантелями в стороны']);
+  assert.deepEqual(names('kind'), ['Жим штанги лёжа', 'Становая тяга', 'Ёлочка', 'Махи гантелями в стороны']);
+  assert.deepEqual(names('неизвестно'), names('name'));
+  assert.equal(rows[0].name, 'Махи гантелями в стороны', 'исходный массив не меняется');
+});
+
+test('exercises: тип упражнения — основное при вспомогательных группах мышц', async (t) => {
+  process.env.SESSION_SECRET ??= 'test-secret';
+  const { Exercise } = await import('../src/models/index.js');
+  const { loadSecondaryMuscles, exerciseKind } = await import('../src/controllers/exerciseView.js');
+  const bench = new Exercise({ id: 1, name: 'Жим штанги лёжа', primary_muscle_id: 1 });
+  const pushdown = new Exercise({ id: 2, name: 'Разгибание рук на блоке', primary_muscle_id: 4 });
+  // Поиск по группе находит упражнения, где она основная или вспомогательная.
+  const byMuscle = { 1: [bench], 4: [bench, pushdown], 7: [bench] };
+  t.mock.method(Exercise, 'search', async (f) => byMuscle[f.muscleId] ?? []);
+
+  const secondary = await loadSecondaryMuscles([{ id: 1 }, { id: 4 }, { id: 7 }]);
+  assert.deepEqual(secondary.get(1), [4, 7]);
+  assert.equal(secondary.has(2), false);
+  assert.equal(exerciseKind(1, secondary), 'compound');
+  assert.equal(exerciseKind(2, secondary), 'isolation');
+});
+
+test('exercises: таблица со ссылками на карточки, типом и сообщение о пустом результате', async () => {
+  const base = {
+    ...pageLocals,
+    filter: { muscleId: null, equipment: null, difficulty: null, kind: 'compound', query: 'жим', sort: 'kind' },
+    muscles: [],
+    sortNames: dictionaries.exerciseSortNames,
+  };
   const html = await render('exercises.ejs', {
     ...base,
-    exercises: [{ id: 4, name: 'Жим штанги лёжа', primaryMuscleId: 1, equipment: 'штанга', difficulty: 2 }],
+    exercises: [
+      { id: 4, name: 'Жим штанги лёжа', muscleName: 'Грудь', primaryMuscleId: 1, equipment: 'штанга', difficulty: 2, kind: 'compound' },
+      { id: 9, name: 'Махи гантелями в стороны', muscleName: 'Средняя дельта', primaryMuscleId: 9, equipment: 'гантели', difficulty: 1, kind: 'isolation' },
+    ],
   });
   assert.match(html, /<a href="\/exercises\/4">Жим штанги лёжа<\/a>/);
   assert.match(html, /<td>Грудь<\/td>/);
   assert.match(html, /<td>Средняя<\/td>/);
+  assert.match(html, /<span class="chip chip--static chip--accent">Основное<\/span>/);
+  assert.match(html, /<span class="chip chip--static">Изолирующее<\/span>/);
+  assert.match(html, /name="q" value="жим"/);
+  assert.match(html, /<option value="compound" selected>Основное<\/option>/);
+  assert.match(html, /<option value="kind" selected>Сначала основные<\/option>/);
   const empty = await render('exercises.ejs', { ...base, exercises: [] });
   assert.match(empty, /Ничего не найдено/);
   assert.doesNotMatch(empty, /<table/);

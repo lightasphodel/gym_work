@@ -622,6 +622,13 @@ a:hover {
   color: var(--error);
 }
 
+/* Бейдж-акцент (основное упражнение в справочнике): неоновая рамка без заливки */
+.chip--accent,
+.chip--accent:hover {
+  border-color: var(--neon);
+  color: var(--neon-text);
+}
+
 /* ---------- Блок результата / оценки ---------- */
 
 .result {

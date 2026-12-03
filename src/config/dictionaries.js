@@ -30,6 +30,27 @@ export const difficultyNames = Object.freeze({
   3: 'Высокая',
 });
 
+/**
+ * Тип упражнения в справочнике. Не атрибут Exercise, а вычисляемый признак:
+ * основное (многосуставное) нагружает и вспомогательные группы мышц (exercise_muscles),
+ * изолирующее — только основную.
+ */
+export const exerciseKindNames = Object.freeze({
+  compound: 'Основное',
+  isolation: 'Изолирующее',
+});
+
+/** Сортировки справочника упражнений: значение параметра sort → подпись. Первая — по умолчанию. */
+export const exerciseSortNames = Object.freeze({
+  name: 'По названию (А–Я)',
+  'name-desc': 'По названию (Я–А)',
+  muscle: 'По группе мышц',
+  equipment: 'По инвентарю',
+  'difficulty-asc': 'Сначала простые',
+  'difficulty-desc': 'Сначала сложные',
+  kind: 'Сначала основные',
+});
+
 /** Допустимое число тренировок в неделю в анкете профиля. */
 export const WORKOUTS_PER_WEEK = Object.freeze({ min: 2, max: 6 });
 
