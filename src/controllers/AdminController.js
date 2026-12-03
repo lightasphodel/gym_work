@@ -8,6 +8,8 @@ import { parseExerciseForm, parseProgramMeta, parseTemplateForm, TEMPLATE_LIMITS
 import { parseId } from '../utils/parseId.js';
 import { toPlain } from '../utils/toPlain.js';
 import { loadProgramView, saveDay } from './programView.js';
+import { parseExerciseFilter, loadExerciseRows } from './exerciseView.js';
+import { exerciseSortNames } from '../config/dictionaries.js';
 
 // ---------- Пользователи (ФТ-18) ----------
 
@@ -269,17 +271,20 @@ export class AdminController {
 
   // ---------- Справочник упражнений (ФТ-13) ----------
 
-  /** GET /admin/exercises — все упражнения, включая неактивные. */
+  /**
+   * GET /admin/exercises — все упражнения, включая неактивные, с теми же фильтрами,
+   * поиском и сортировкой, что и справочник пользователя.
+   */
   static async exercises(req, res) {
-    const [exercises, muscles] = await Promise.all([
-      Exercise.search({ includeInactive: true }),
-      MuscleGroup.findAll(),
-    ]);
+    const filter = parseExerciseFilter(req.query);
+    const muscles = await MuscleGroup.findAll();
     const name = typeof req.query.name === 'string' ? req.query.name : '';
     res.render('admin-exercises', {
       title: 'Справочник упражнений',
-      exercises: toPlain(exercises),
-      muscleNames: Object.fromEntries(muscles.map((m) => [m.id, m.name])),
+      filter,
+      muscles: toPlain(muscles),
+      sortNames: exerciseSortNames,
+      exercises: await loadExerciseRows(filter, muscles, true),
       message: req.query.done === 'deactivated' && name ? `Упражнение «${name}» деактивировано` : '',
     });
   }

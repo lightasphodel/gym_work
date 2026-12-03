@@ -232,3 +232,22 @@ test('exercises: таблица со ссылками на карточки, т�
   assert.match(empty, /Ничего не найдено/);
   assert.doesNotMatch(empty, /<table/);
 });
+
+test('admin-exercises: тот же фильтр и сортировка, колонка «Тип», статус', async () => {
+  const html = await render('admin-exercises.ejs', {
+    ...pageLocals,
+    message: '',
+    filter: { muscleId: null, equipment: null, difficulty: null, kind: null, query: '', sort: 'name' },
+    muscles: [],
+    sortNames: dictionaries.exerciseSortNames,
+    exercises: [{ id: 7, name: 'Тяга горизонтального блока', muscleName: 'Спина', equipment: 'тренажёр', difficulty: 1, kind: 'compound', isActive: false }],
+  });
+  assert.match(html, /<form class="card" method="get" action="\/admin\/exercises"/);
+  assert.match(html, /<a class="button button--ghost" href="\/admin\/exercises">Сбросить<\/a>/);
+  assert.match(html, /name="kind"/);
+  assert.match(html, /name="sort"/);
+  assert.match(html, /<span class="chip chip--static chip--accent">Основное<\/span>/);
+  assert.match(html, /<td>Спина<\/td>/);
+  assert.match(html, /Деактивировано/);
+  assert.match(html, /Найдено упражнений: 1/);
+});

@@ -1,5 +1,7 @@
 <%#
   Справочник упражнений для администратора (ФТ-13): все упражнения, включая неактивные.
+  Фильтр, поиск и сортировка — как в справочнике пользователя (partials/exercise-filter).
+  exercises — строки с muscleName и kind (compound / isolation).
 -%>
       <h1 class="page__title">Справочник упражнений</h1>
       <p class="page__intro">Упражнения не удаляются: они могут входить в программы и журнал тренировок. Деактивированное упражнение пропадает из справочника пользователей и из подбора.</p>
@@ -10,11 +12,18 @@
         <div class="button-row">
           <a class="button button--primary" href="/admin/exercises/new">Добавить упражнение</a>
         </div>
+<%- include('partials/exercise-filter', { action: '/admin/exercises' }) -%>
+
+<% if (exercises.length === 0) { -%>
+        <p class="text-muted" role="status">Ничего не найдено. Измените условия фильтра.</p>
+<% } else { -%>
+        <p class="caption" role="status">Найдено упражнений: <%= exercises.length %></p>
         <div class="table-wrap">
           <table class="table">
             <thead>
               <tr>
                 <th scope="col">Упражнение</th>
+                <th scope="col">Тип</th>
                 <th scope="col">Группа мышц</th>
                 <th scope="col">Инвентарь</th>
                 <th scope="col">Сложность</th>
@@ -26,7 +35,8 @@
 <% for (const e of exercises) { -%>
               <tr>
                 <td><a href="/admin/exercises/<%= e.id %>/edit"><%= e.name %></a></td>
-                <td><%= muscleNames[e.primaryMuscleId] ?? '' %></td>
+                <td><span class="chip chip--static<%= e.kind === 'compound' ? ' chip--accent' : '' %>"><%= exerciseKindNames[e.kind] %></span></td>
+                <td><%= e.muscleName %></td>
                 <td><%= e.equipment %></td>
                 <td><%= difficultyNames[e.difficulty] ?? e.difficulty %></td>
                 <td>
@@ -51,4 +61,5 @@
             </tbody>
           </table>
         </div>
+<% } -%>
       </div>
