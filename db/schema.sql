@@ -88,7 +88,9 @@ CREATE TABLE backup_logs (
     created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     status     VARCHAR(10)  NOT NULL,
     CONSTRAINT backup_logs_admin_fk FOREIGN KEY (admin_id)
-        REFERENCES users (id) ON DELETE RESTRICT
+        REFERENCES users (id) ON DELETE RESTRICT,
+    CONSTRAINT backup_logs_type_chk   CHECK (type IN ('MANUAL', 'SCHEDULED', 'RESTORE')),
+    CONSTRAINT backup_logs_status_chk CHECK (status IN ('SUCCESS', 'ERROR'))
 );
 
 -- ---------------------------------------------------------------------
@@ -120,7 +122,9 @@ CREATE TABLE exercises (
     CONSTRAINT exercises_name_ak UNIQUE (name),                     -- AK1
     CONSTRAINT exercises_primary_muscle_fk FOREIGN KEY (primary_muscle_id)
         REFERENCES muscle_groups (id) ON DELETE RESTRICT,
-    CONSTRAINT exercises_weight_step_chk CHECK (weight_step >= 0)
+    CONSTRAINT exercises_weight_step_chk CHECK (weight_step >= 0),
+    CONSTRAINT exercises_difficulty_chk  CHECK (difficulty BETWEEN 1 AND 3),
+    CONSTRAINT exercises_equipment_chk   CHECK (equipment IN ('штанга', 'гантели', 'тренажёр', 'собственный вес'))
 );
 
 -- ---------------------------------------------------------------------
@@ -133,7 +137,8 @@ CREATE TABLE exercise_media (
     mime_type   VARCHAR(50) NOT NULL,
     data        BYTEA       NOT NULL,
     CONSTRAINT exercise_media_exercise_fk FOREIGN KEY (exercise_id)
-        REFERENCES exercises (id) ON DELETE CASCADE
+        REFERENCES exercises (id) ON DELETE CASCADE,
+    CONSTRAINT exercise_media_type_chk CHECK (media_type IN ('image', 'video'))
 );
 
 -- ---------------------------------------------------------------------
@@ -260,7 +265,8 @@ CREATE TABLE weight_history (
     new_weight          NUMERIC(6,2) NOT NULL,
     decision            decision     NOT NULL,
     CONSTRAINT weight_history_program_exercise_fk FOREIGN KEY (program_exercise_id)
-        REFERENCES program_exercises (id) ON DELETE CASCADE
+        REFERENCES program_exercises (id) ON DELETE CASCADE,
+    CONSTRAINT weight_history_weight_chk CHECK (old_weight >= 0 AND new_weight >= 0)
 );
 
 -- ---------------------------------------------------------------------
@@ -276,7 +282,8 @@ CREATE TABLE personal_records (
     CONSTRAINT personal_records_user_fk FOREIGN KEY (user_id)
         REFERENCES users (id) ON DELETE RESTRICT,
     CONSTRAINT personal_records_exercise_fk FOREIGN KEY (exercise_id)
-        REFERENCES exercises (id) ON DELETE RESTRICT
+        REFERENCES exercises (id) ON DELETE RESTRICT,
+    CONSTRAINT personal_records_value_chk CHECK (value > 0)
 );
 
 -- ---------------------------------------------------------------------
